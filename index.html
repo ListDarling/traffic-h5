@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>三个动作 · 明交通之理，倡文明之风</title>
+<style>
+  :root{
+    --paper:#FBF9F4;
+    --ink:#121212;
+    --red:#D8372A;
+    --grey:#6E6E6C;
+    --hair:rgba(18,18,18,.55);
+    --serif:"Songti SC","Noto Serif SC","STSong","SimSun",serif;
+    --sans:"PingFang SC","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    margin:0;height:100%;background:#E7E2D8;color:var(--ink);
+    font-family:var(--sans);font-size:15px;overflow:hidden;
+  }
+  #viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  #stage{
+    position:relative;width:640px;height:1008px;overflow:hidden;
+    background:var(--paper);transform-origin:center center;
+    box-shadow:0 24px 60px rgba(0,0,0,.16);
+  }
+  /* 渐晕：中心略亮，四角略暗 */
+  #stage::before{
+    content:"";position:absolute;inset:0;z-index:6;pointer-events:none;
+    background:radial-gradient(118% 86% at 50% 34%,
+      rgba(255,255,255,0) 0%, rgba(255,255,255,0) 44%, rgba(18,18,18,.02) 100%);
+  }
+  /* 纸面颗粒：multiply 让深色区保持纯黑，不发灰 */
+  #stage::after{
+    content:"";position:absolute;inset:0;z-index:7;pointer-events:none;
+    opacity:.032;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size:180px 180px;
+  }
+
+  .page{
+    position:absolute;inset:0;padding:48px 44px 52px;
+    display:flex;flex-direction:column;
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .34s ease, visibility 0s linear .34s;
+  }
+  .page.active{
+    opacity:1;visibility:visible;pointer-events:auto;z-index:2;
+    transition:opacity .34s ease, visibility 0s;
+  }
+  .page.leaving{opacity:0;visibility:visible;z-index:1;
+    transition:opacity .2s ease, visibility 0s linear .2s;}
+
+  /* ---------- 入场 / 出场 ---------- */
+  .seg{opacity:0;transform:translateY(14px)}
+  .page.active .seg{
+    animation:rise .52s cubic-bezier(.22,.61,.36,1) forwards;
+    animation-delay:var(--d,0ms);
+  }
+  .page.leaving .seg{
+    animation:fall .2s cubic-bezier(.22,.61,.36,1) forwards;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes fall{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-10px)}}
+
+  /* ---------- 字体层级：只有 meta / body / title ---------- */
+  .eyebrow{
+    font-size:11px;letter-spacing:.14em;color:var(--grey);
+  }
+  .mark{display:block;width:24px;height:2px;background:var(--red);margin:0 0 18px}
+  h1,h2{
+    font-family:var(--serif);font-weight:700;letter-spacing:-.02em;
+    margin:0;color:var(--ink);
+  }
+  h1{font-size:70px;line-height:1.06}
+  h2{font-size:38px;line-height:1.14}
+  p{margin:0;font-size:15px;line-height:1.95;color:#242424}
+  .quiet{color:var(--grey)}
+  .rule{height:1px;background:var(--hair);margin:16px 0 0}
+  .stack{display:flex;flex-direction:column}
+  .mid .stack{margin-top:auto;margin-bottom:auto}
+  .mid .ft{margin-top:0}
+
+  /* ---------- 封面 ---------- */
+  .cover h1{margin-top:0}
+  .cover .acts{
+    margin-top:22px;font-size:15px;letter-spacing:.34em;color:var(--red);
+  }
+  .cover .tagline{margin-top:30px;font-size:15px;line-height:1.95;color:var(--grey)}
+  .disc{width:300px;height:300px;border-radius:50%;background:var(--red);
+    margin:44px 0 0 auto}
+  .hint{
+    margin-top:auto;display:flex;align-items:center;gap:10px;
+    font-size:11px;letter-spacing:.14em;color:var(--grey);
+  }
+  .hint i{display:block;width:1px;height:32px;background:var(--hair);
+    animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scaleY(.45);opacity:.4}50%{transform:scaleY(1);opacity:1}}
+
+  /* ---------- 页脚 ---------- */
+  .ft{
+    margin-top:auto;padding-top:14px;border-top:1px solid var(--hair);
+    font-size:11px;letter-spacing:.1em;color:var(--grey);
+  }
+
+  /* ---------- 01 停 ---------- */
+  .stopWrap{position:relative;margin-top:38px;height:336px;display:flex;align-items:center;justify-content:center}
+  .lamp{
+    width:296px;height:296px;border-radius:50%;background:var(--red);
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+  }
+  .page.active .lamp{animation:breathe 6s ease-in-out infinite}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.012)}}
+  .lamp b{
+    display:block;font-family:var(--serif);font-weight:700;font-size:104px;
+    color:var(--paper);line-height:1;font-variant-numeric:tabular-nums;
+  }
+  .lamp b.tick{animation:digit .25s cubic-bezier(.22,.61,.36,1)}
+  @keyframes digit{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+  .stopLine{position:absolute;left:-44px;right:-44px;bottom:2px;height:14px;background:var(--ink)}
+  .walker{
+    position:absolute;bottom:16px;left:-44px;width:14px;height:14px;border-radius:50%;
+    background:var(--ink);opacity:0;
+  }
+  .walker.on{opacity:1;left:calc(100% + 10px);
+    transition:left 1.6s cubic-bezier(.4,0,.2,1),opacity .3s ease}
+
+  /* ---------- 02 让 ---------- */
+  .bars{margin-top:38px;height:322px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
+  .bar{
+    height:22px;background:var(--ink);align-self:flex-end;
+    opacity:0;transform:translateY(18px);
+  }
+  .page.active .bar{
+    animation:barIn .5s cubic-bezier(.22,.61,.36,1) forwards;
+    animation-delay:calc(var(--i) * 45ms + 120ms);
+  }
+  @keyframes barIn{to{opacity:1;transform:none}}
+  .meter{margin-top:20px;display:flex;align-items:baseline;gap:8px}
+  .meter b{
+    font-family:var(--serif);font-size:40px;font-weight:700;color:var(--red);
+    font-variant-numeric:tabular-nums;line-height:1.1;
+  }
+  .meter .unit{font-size:15px;color:var(--grey)}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:1px;background:var(--hair);
+    margin:22px 0 6px;outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+    background:var(--red);cursor:pointer;border:3px solid var(--paper);
+    box-shadow:0 0 0 1px var(--red);
+  }
+  .scale{display:flex;justify-content:space-between;font-size:11px;color:var(--grey);
+    letter-spacing:.08em;font-variant-numeric:tabular-nums}
+
+  /* ---------- 03 看 ---------- */
+  .blindWrap{margin-top:40px;position:relative;height:300px;display:flex;align-items:center;justify-content:center}
+  .blind{width:320px;height:320px;border-radius:50%;background:var(--ink);position:relative}
+  .dot{
+    position:absolute;right:54px;bottom:68px;width:20px;height:20px;border-radius:50%;
+    background:var(--red);opacity:0;
+  }
+  .dot.on{animation:pop .6s cubic-bezier(.34,1.56,.64,1) forwards}
+  @keyframes pop{
+    0%{opacity:0;transform:scale(.35)}
+    55%{opacity:1;transform:scale(1.14)}
+    100%{opacity:1;transform:scale(1)}
+  }
+
+  /* ---------- 数字 ---------- */
+  .stat{
+    border-top:1px solid var(--hair);padding:20px 0;
+    display:grid;grid-template-columns:158px 1fr;gap:18px;align-items:baseline;
+  }
+  .stat:last-of-type{border-bottom:1px solid var(--hair)}
+  .stat b{
+    font-family:var(--serif);font-size:40px;font-weight:700;color:var(--red);
+    font-variant-numeric:tabular-nums;line-height:1.05;
+  }
+  .stat b .unit{font-family:var(--sans);font-size:15px;color:var(--grey);font-weight:400;margin-left:6px}
+  .stat p{font-size:15px;line-height:1.85}
+  .foot{font-size:11px;color:var(--grey);line-height:1.8;margin-top:16px;letter-spacing:.02em}
+
+  /* ---------- 承诺：细线行，不用圆角卡片 ---------- */
+  .rows{margin-top:26px}
+  .row{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:17px 0;border-top:1px solid var(--hair);cursor:pointer;
+    transition:opacity .2s ease;
+  }
+  .row:last-child{border-bottom:1px solid var(--hair)}
+  .row .t{font-size:15px;line-height:1.6}
+  .box{width:14px;height:14px;border:1px solid var(--hair);position:relative;flex:0 0 auto}
+  .row.on .box{background:var(--red);border-color:var(--red)}
+  .row.on .box::after{
+    content:"";position:absolute;left:3.5px;top:1px;width:5px;height:8px;
+    border-right:1.5px solid var(--paper);border-bottom:1.5px solid var(--paper);
+    transform:rotate(40deg);
+  }
+  .done{
+    margin-top:22px;font-size:14px;color:var(--red);letter-spacing:.02em;
+    opacity:0;transform:translateY(6px);transition:opacity .4s ease,transform .4s ease;
+  }
+  .done.on{opacity:1;transform:none}
+
+  /* ---------- 按钮：细线 + 文字 + 箭头 ---------- */
+  .btn{
+    display:inline-flex;align-items:center;gap:12px;
+    background:none;border:0;border-bottom:1px solid var(--hair);
+    padding:9px 0;font-family:var(--sans);font-size:15px;font-weight:600;
+    letter-spacing:.05em;color:var(--ink);cursor:pointer;
+    transition:color .25s ease,border-color .25s ease;
+  }
+  .btn .ar{transition:transform .25s ease}
+  .btn:hover,.btn:active{color:var(--red);border-bottom-color:var(--red)}
+  .btn:hover .ar,.btn:active .ar{transform:translateX(4px)}
+  .btn[disabled]{opacity:.4;cursor:default}
+
+  /* ---------- 尾页缩略 ---------- */
+  .thumbs{display:flex;gap:12px;margin-top:36px}
+  .thumb{
+    flex:1;height:148px;border:1px solid var(--hair);
+    display:flex;align-items:center;justify-content:center;position:relative;
+  }
+  .thumb .c{width:70px;height:70px;border-radius:50%;background:var(--red)}
+  .thumb .c.k{background:var(--ink)}
+  .thumb .stackbars{display:flex;flex-direction:column;gap:6px;align-items:center}
+  .thumb .stackbars i{display:block;height:6px;background:var(--ink)}
+  .thumb em{
+    position:absolute;bottom:9px;font-style:normal;font-size:10px;
+    letter-spacing:.12em;color:var(--grey);
+  }
+
+  /* ---------- 进度：竖排细刻度 ---------- */
+  #ticks{
+    position:absolute;right:15px;top:50%;transform:translateY(-50%);
+    display:flex;flex-direction:column;gap:9px;z-index:5;
+  }
+  #ticks i{
+    display:block;width:1px;height:12px;background:rgba(18,18,18,.26);
+    transition:height .3s ease,background .3s ease;
+  }
+  #ticks i.on{height:20px;background:var(--red)}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.001s!important;animation-delay:0s!important;transition-duration:.001s!important}
+  }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+
+    <!-- 1 封面 -->
+    <section class="page active cover">
+      <div class="seg" style="--d:0ms">
+        <span class="mark"></span>
+        <div class="eyebrow">第八届中原广告艺术大赛 · 公益命题三</div>
+      </div>
+      <div class="seg" style="--d:90ms">
+        <h1 style="margin-top:34px">三个动作</h1>
+        <div class="acts">停 · 让 · 看</div>
+      </div>
+      <div class="seg" style="--d:180ms">
+        <div class="tagline">明交通之理，倡文明之风</div>
+        <div class="disc"></div>
+      </div>
+      <div class="hint"><i></i>向上滑动，从一个路口开始</div>
+    </section>
+
+    <!-- 2 引子 -->
+    <section class="page">
+      <div class="stack">
+        <div class="seg" style="--d:0ms">
+          <span class="mark"></span>
+          <div class="eyebrow">一个路口</div>
+          <div class="rule"></div>
+          <h2 style="margin-top:30px">一个路口，<br>一天要放行几万人。</h2>
+        </div>
+        <div class="seg" style="--d:90ms">
+          <p style="margin-top:28px">上下学的时候，校门口的斑马线上站满了人。灯一变，人群就往前走。没人看两边的车。</p>
+          <p style="margin-top:14px">他们不看，是默认那排车会停。</p>
+        </div>
+        <div class="seg" style="--d:180ms">
+          <p class="quiet" style="margin-top:26px">接下来不讲交通知识，讲三件在路口天天发生的小事。你可以站到对面去，看一次。</p>
+        </div>
+      </div>
+      <div class="ft seg" style="--d:270ms">↓ 继续滑动</div>
+    </section>
+
+    <!-- 3 停 -->
+    <section class="page" data-page="stop">
+      <div class="seg" style="--d:0ms">
+        <span class="mark"></span>
+        <div class="eyebrow">01 — 停</div>
+        <h2 style="margin-top:20px">红灯亮起，<br>路口让给人。</h2>
+      </div>
+      <div class="seg" style="--d:90ms">
+        <div class="stopWrap">
+          <div class="lamp"><b id="lamp">3</b></div>
+          <div class="stopLine"></div>
+          <div class="walker" id="walker"></div>
+        </div>
+      </div>
+      <div class="seg" style="--d:180ms">
+        <p class="quiet" style="margin-top:18px" id="stopTip">读秒在走。此刻，路口上正有一个人等你放行。</p>
+        <button class="btn" id="stopBtn" style="margin-top:20px">让他先走 <span class="ar">→</span></button>
+      </div>
+      <div class="ft seg" style="--d:270ms">绿灯给你“可以走”，红灯给别人“可以活”</div>
+    </section>
+
+    <!-- 4 让 -->
+    <section class="page" data-page="yield">
+      <div class="seg" style="--d:0ms">
+        <span class="mark"></span>
+        <div class="eyebrow">02 — 让</div>
+        <h2 style="margin-top:20px">他敢往前走，<br>是因为你停了。</h2>
+      </div>
+      <div class="seg" style="--d:90ms">
+        <div class="bars" id="bars"></div>
+        <div class="meter"><b id="dist">—</b><span class="unit">米　停车所需距离（含 1 秒反应）</span></div>
+        <input type="range" id="speed" min="20" max="60" step="10" value="40" aria-label="车速">
+        <div class="scale"><span>20</span><span>40</span><span>60 km/h</span></div>
+        <p class="quiet" style="margin-top:14px" id="yieldTip">拖动车速，看看你要用多长的路，才能把车停下。</p>
+      </div>
+      <div class="ft seg" style="--d:180ms">斑马线上的每一道白，都是行人的路权边界</div>
+    </section>
+
+    <!-- 5 看 -->
+    <section class="page" data-page="look">
+      <div class="seg" style="--d:0ms">
+        <span class="mark"></span>
+        <div class="eyebrow">03 — 看</div>
+        <h2 style="margin-top:20px">你看不见的地方，<br>正有人经过。</h2>
+      </div>
+      <div class="seg" style="--d:90ms">
+        <div class="blindWrap">
+          <div class="blind"><div class="dot" id="dot"></div></div>
+        </div>
+        <p class="quiet" style="margin-top:6px" id="lookTip">这是一辆车的视野盲区。黑色之外，你都看得见；黑色之内，你什么都看不见。</p>
+        <button class="btn" id="lookBtn" style="margin-top:20px">回头看一次 <span class="ar">→</span></button>
+      </div>
+      <div class="ft seg" style="--d:180ms">事故不发生在你盯着的地方，而发生在你“以为没有”的地方</div>
+    </section>
+
+    <!-- 6 数字 -->
+    <section class="page">
+      <div class="stack">
+        <div class="seg" style="--d:0ms">
+          <span class="mark"></span>
+          <div class="eyebrow">算一算</div>
+          <div class="rule"></div>
+          <h2 style="margin-top:30px">有些距离，<br>比感觉长得多。</h2>
+        </div>
+        <div class="seg" style="--d:90ms">
+          <div class="stats" style="margin-top:26px">
+            <div class="stat">
+              <b>16.7<span class="unit">米</span></b>
+              <p>60 km/h 时，车每秒前进 16.7 米。低头看一眼手机的三秒，就是盲开 50 米，差不多一个标准泳池的长度。</p>
+            </div>
+            <div class="stat">
+              <b>34<span class="unit">米</span></b>
+              <p>同样 60 km/h，从看见到停住约需 34 米：1 秒反应占 16.7 米，剩下的才是刹车。</p>
+            </div>
+            <div class="stat">
+              <b>3<span class="unit">秒</span></b>
+              <p>一位行人通过一条斑马线，通常只要 3 秒。你松一次油门，就够他走过去。</p>
+            </div>
+          </div>
+          <p class="foot">以上为按速度换算的算术结果与常见驾驶常识值，用于说明量级，非统计结论。</p>
+        </div>
+      </div>
+      <div class="ft seg" style="--d:180ms">↓ 继续</div>
+    </section>
+
+    <!-- 7 承诺 -->
+    <section class="page mid" data-page="pledge">
+      <div class="stack">
+        <div class="seg" style="--d:0ms">
+          <span class="mark"></span>
+          <div class="eyebrow">把三个动作带走</div>
+          <h2 style="margin-top:20px">路口很小，<br>但它装得下所有人的回家路。</h2>
+        </div>
+        <div class="seg" style="--d:90ms">
+          <div class="rows" id="rows">
+            <div class="row" data-k="1"><span class="t">停一秒：红灯前，不抢读秒</span><span class="box"></span></div>
+            <div class="row" data-k="2"><span class="t">让一米：斑马线前，提前减速</span><span class="box"></span></div>
+            <div class="row" data-k="3"><span class="t">看一眼：开门、并线前，回头</span><span class="box"></span></div>
+          </div>
+          <div class="done" id="done">三个动作，你已经在路口站过一次岗。</div>
+        </div>
+      </div>
+      <div class="ft seg" style="--d:180ms">先让的那个人，其实是在替一车人省时间。</div>
+    </section>
+
+    <!-- 8 尾页 -->
+    <section class="page end">
+      <div class="seg" style="--d:0ms">
+        <span class="mark"></span>
+        <div class="eyebrow">第八届中原广告艺术大赛 · 公益命题三</div>
+        <div class="rule"></div>
+        <h2 style="margin-top:30px">明交通之理，<br>倡文明之风。</h2>
+        <div class="thumbs">
+          <div class="thumb"><div class="c"></div><em>01 停</em></div>
+          <div class="thumb">
+            <div class="stackbars">
+              <i style="width:78px"></i><i style="width:62px"></i><i style="width:48px"></i>
+              <i style="width:36px;background:#D8372A"></i>
+            </div>
+            <em>02 让</em>
+          </div>
+          <div class="thumb"><div class="c k"></div><em>03 看</em></div>
+        </div>
+        <p class="quiet" style="margin-top:22px;font-size:11px;line-height:1.9">系列《三个动作》　停 · 让 · 看<br>平面海报见「平面类」文件夹</p>
+      </div>
+      <div class="hint"><i></i>回到起点</div>
+    </section>
+
+    <div id="ticks"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var stage = document.getElementById('stage');
+  var pages = Array.prototype.slice.call(document.querySelectorAll('.page'));
+  var ticksEl = document.getElementById('ticks');
+  var idx = 0, locked = false, leaveTimer = null;
+
+  function fit(){
+    var s = Math.min(window.innerWidth / 640, window.innerHeight / 1008);
+    stage.style.transform = 'scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  pages.forEach(function(_, i){
+    var t = document.createElement('i');
+    if(i === 0) t.className = 'on';
+    ticksEl.appendChild(t);
+  });
+  var tickEls = Array.prototype.slice.call(ticksEl.children);
+
+  function onEnter(i){
+    var p = pages[i];
+    if(p.dataset.page === 'stop') startStop();
+    if(p.dataset.page === 'yield') renderYield();
+  }
+
+  function go(n){
+    n = Math.max(0, Math.min(pages.length - 1, n));
+    if(n === idx || locked) return;
+
+    var old = pages[idx];
+    old.classList.remove('active');
+    old.classList.add('leaving');
+    tickEls[idx].classList.remove('on');
+
+    idx = n;
+    pages[idx].classList.add('active');
+    tickEls[idx].classList.add('on');
+    onEnter(idx);
+
+    clearTimeout(leaveTimer);
+    leaveTimer = setTimeout(function(){ old.classList.remove('leaving'); }, 380);
+  }
+
+  /* ---------- 01 停 ---------- */
+  var lamp = document.getElementById('lamp');
+  var walker = document.getElementById('walker');
+  var stopBtn = document.getElementById('stopBtn');
+  var stopTip = document.getElementById('stopTip');
+  var stopTimer = null, count = 3, passing = false;
+
+  function setDigit(v){
+    lamp.textContent = v;
+    lamp.classList.remove('tick');
+    void lamp.offsetWidth;
+    lamp.classList.add('tick');
+  }
+
+  function startStop(){
+    clearInterval(stopTimer);
+    count = 3;
+    setDigit(count);
+    lamp.parentNode.style.background = '';
+    walker.classList.remove('on');
+    walker.style.left = '';
+    stopBtn.disabled = false;
+    stopBtn.innerHTML = '让他先走 <span class="ar">→</span>';
+    stopTip.textContent = '读秒在走。此刻，路口上正有一个人等你放行。';
+    passing = false;
+    stopTimer = setInterval(function(){
+      count--;
+      if(count >= 1){ setDigit(count); }
+      else { clearInterval(stopTimer); setDigit(0); }
+    }, 1000);
+  }
+
+  stopBtn.addEventListener('click', function(){
+    if(passing) return;
+    passing = true;
+    clearInterval(stopTimer);
+    lamp.textContent = '行';
+    lamp.parentNode.style.background = '#121212';
+    walker.classList.add('on');
+    stopTip.textContent = '他过去了。这一次，是你把那三秒让出来的。';
+    stopBtn.disabled = true;
+    stopBtn.innerHTML = '已让行';
+  });
+
+  /* ---------- 02 让 ---------- */
+  var barsEl = document.getElementById('bars');
+  var speed = document.getElementById('speed');
+  var distEl = document.getElementById('dist');
+  var yieldTip = document.getElementById('yieldTip');
+
+  for(var i = 0; i < 7; i++){
+    var b = document.createElement('div');
+    b.className = 'bar';
+    b.style.setProperty('--i', i);
+    barsEl.appendChild(b);
+  }
+  var barEls = Array.prototype.slice.call(barsEl.children);
+
+  function stopDistance(v){
+    return v / 3.6 + (v * v) / (254 * 0.8);
+  }
+
+  function renderYield(){
+    var v = Number(speed.value);
+    var d = stopDistance(v);
+    distEl.textContent = d.toFixed(1);
+    var k = Math.min(1, d / 40);
+    barEls.forEach(function(b, j){
+      var w = 58 + (j / 6) * 300 + k * 220;
+      b.style.width = Math.min(560, w) + 'px';
+      b.style.background = (j === 6) ? '#D8372A' : '#121212';
+    });
+    yieldTip.textContent = v <= 20
+      ? '20 km/h：停车只要 7.6 米。这个速度，行人来得及看你一眼。'
+      : (v <= 40
+        ? '40 km/h：19 米才停得住。差不多是四辆轿车首尾相接。'
+        : '60 km/h：34 米。在校园周边，这已经横跨了整条斑马线。');
+  }
+  speed.addEventListener('input', renderYield);
+  renderYield();
+
+  /* ---------- 03 看 ---------- */
+  var dot = document.getElementById('dot');
+  var lookBtn = document.getElementById('lookBtn');
+  var lookTip = document.getElementById('lookTip');
+
+  lookBtn.addEventListener('click', function(){
+    var on = dot.classList.contains('on');
+    if(!on){
+      dot.classList.remove('on');
+      void dot.offsetWidth;
+      dot.classList.add('on');
+      lookBtn.innerHTML = '再收一次视线 <span class="ar">→</span>';
+      lookTip.textContent = '盲区里有一个骑行者。他一直在，只是你刚才没看。';
+    } else {
+      dot.classList.remove('on');
+      lookBtn.innerHTML = '回头看一次 <span class="ar">→</span>';
+      lookTip.textContent = '这是一辆车的视野盲区。黑色之外，你都看得见；黑色之内，你什么都看不见。';
+    }
+  });
+
+  /* ---------- 承诺 ---------- */
+  var rows = document.getElementById('rows');
+  var done = document.getElementById('done');
+  rows.addEventListener('click', function(e){
+    var r = e.target.closest('.row');
+    if(!r) return;
+    r.classList.toggle('on');
+    var all = rows.querySelectorAll('.row.on').length === 3;
+    done.classList.toggle('on', all);
+  });
+
+  /* ---------- 手势 / 滚轮 / 键盘 ---------- */
+  var startY = null;
+  window.addEventListener('wheel', function(e){
+    if(Math.abs(e.deltaY) < 12) return;
+    go(idx + (e.deltaY > 0 ? 1 : -1));
+  }, {passive:true});
+
+  window.addEventListener('touchstart', function(e){
+    startY = e.touches[0].clientY;
+  }, {passive:true});
+
+  window.addEventListener('touchend', function(e){
+    if(startY === null) return;
+    var dy = startY - e.changedTouches[0].clientY;
+    if(Math.abs(dy) > 40) go(idx + (dy > 0 ? 1 : -1));
+    startY = null;
+  }, {passive:true});
+
+  window.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' '){ e.preventDefault(); go(idx + 1); }
+    if(e.key === 'ArrowUp'   || e.key === 'PageUp'){ e.preventDefault(); go(idx - 1); }
+  });
+
+  pages[pages.length - 1].addEventListener('click', function(e){
+    if(e.target.closest('button') || e.target.closest('.row')) return;
+    go(0);
+  });
+
+  /* ---------- 深链 #p3 ---------- */
+  function fromHash(){
+    var m = /^#p(\d+)$/.exec(location.hash);
+    if(!m) return 0;
+    return Math.max(1, Math.min(pages.length, Number(m[1]))) - 1;
+  }
+  var start = fromHash();
+  if(start > 0){
+    pages[0].classList.remove('active');
+    tickEls[0].classList.remove('on');
+    idx = start;
+    pages[idx].classList.add('active');
+    tickEls[idx].classList.add('on');
+    onEnter(idx);
+  }
+})();
+</script>
+</body>
+</html>
